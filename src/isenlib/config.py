@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from importlib import resources
 from pathlib import Path
 from typing import Optional
@@ -56,11 +57,23 @@ class DnsConfig:
 class DumpConfig:
     cache_dir: str = "cache"
     output_dir: str = "dumps"
-    skip_cached: bool = True
+    skip_cached: bool = False
     include_old: bool = False
-    default_range_days: int = 14
-    start_date: Optional[str] = None
-    end_date: Optional[str] = None
+    # Fenêtre glissante autour d’aujourd’hui (jj-mm-aaaa calculés à l’exécution).
+    days_before: int = 14
+    days_after: int = 14
+
+
+def resolve_dump_window(
+    dump: DumpConfig, *, today: Optional[date] = None
+) -> tuple[str, str]:
+    """Retourne (start, end) en jj-mm-aaaa : today-days_before .. today+days_after."""
+    ref = today or date.today()
+    before = max(int(dump.days_before), 0)
+    after = max(int(dump.days_after), 0)
+    start = ref - timedelta(days=before)
+    end = ref + timedelta(days=after)
+    return start.strftime("%d-%m-%Y"), end.strftime("%d-%m-%Y")
 
 
 @dataclass
@@ -89,11 +102,13 @@ class AppConfig:
         return p if p.is_absolute() else self.root / p
 
 
-def _optional_str(value: object) -> Optional[str]:
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text or None
+def _dump_day_span(dump: dict, key: str) -> int:
+    """Lit days_before/days_after ; repli sur default_range_days (anciens configs)."""
+    if key in dump and dump[key] is not None:
+        return int(dump[key])
+    if "default_range_days" in dump and dump["default_range_days"] is not None:
+        return int(dump["default_range_days"])
+    return 14
 
 
 def _resolve_config_path(config_path: Optional[Path] = None) -> Path:
@@ -152,9 +167,8 @@ def load_config(config_path: Optional[Path] = None) -> AppConfig:
             output_dir=str(dump.get("output_dir", "dumps")),
             skip_cached=bool(dump.get("skip_cached", False)),
             include_old=bool(dump.get("include_old", False)),
-            default_range_days=int(dump.get("default_range_days", 14)),
-            start_date=_optional_str(dump.get("start_date")),
-            end_date=_optional_str(dump.get("end_date")),
+            days_before=_dump_day_span(dump, "days_before"),
+            days_after=_dump_day_span(dump, "days_after"),
         ),
         school_reports=SchoolReportsConfig(
             download_dir=str(reports.get("download_dir", "reports")),

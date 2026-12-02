@@ -18,11 +18,9 @@ output_dir = "dumps"
 # true = skip si fichier présent (sans comparer). false = toujours fetch + diff.
 skip_cached = false
 include_old = false
-# Fenêtre si start_date / end_date sont absents (jours à partir d’aujourd’hui).
-default_range_days = 14
-# Fenêtre fixe (jj-mm-aaaa) — définie ici, pas en ligne de commande :
-# start_date = "01-12-2026"
-# end_date = "15-12-2026"
+# Fenêtre glissante : N jours avant / après aujourd’hui (recalculée à chaque run).
+days_before = 14
+days_after = 14
 
 [school_reports]
 download_dir = "reports"

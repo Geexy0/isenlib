@@ -9,7 +9,7 @@ __title__ = "isenlib"
 __author__ = "isenlib contributors"
 __license__ = "MIT"
 __copyright__ = "Copyright (c) CorentinMre and isenlib contributors"
-__version__ = "0.9.3"
+__version__ = "0.9.4"
 
 from .client import Client
 from .config import load_config

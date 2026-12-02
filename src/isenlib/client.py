@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
@@ -739,12 +738,9 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
                 yield group, None, str(exc), None
 
     def resolve_default_dates(self) -> tuple[str, str]:
-        dump = self.config.dump
-        if dump.start_date and dump.end_date:
-            return dump.start_date, dump.end_date
-        start = datetime.now()
-        end = start + timedelta(days=max(dump.default_range_days, 1))
-        return start.strftime("%d-%m-%Y"), end.strftime("%d-%m-%Y")
+        from .config import resolve_dump_window
+
+        return resolve_dump_window(self.config.dump)
 
     # camelCase aliases matching upstream style
     def listGroupPlanningTree(self, refresh: bool = False):

@@ -79,7 +79,7 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
 
     try:
         client = Client(username=username, password=password, config=config)
-        # Fenêtre de dates : uniquement via config.toml ([dump] start_date / end_date).
+        # Fenêtre de dates : config.toml ([dump] days_before / days_after).
         dump_all_group_plannings(
             client,
             skip_cached=skip_cached,
