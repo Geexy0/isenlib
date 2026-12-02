@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from . import cache_store
+from .campuses import filter_leaves_by_campuses
 from .client import Client
 
 
@@ -17,11 +18,14 @@ def dump_all_group_plannings(
     include_old: Optional[bool] = None,
     *,
     force: bool = False,
+    campuses: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """Walk every leaf under Plannings des groupes and fetch each group calendar.
 
     force=True → redownload all groups and overwrite cache.
     skip_cached=True (default from config when force is False) → resume.
+    campuses → ne garder que les feuilles dont le chemin contient ces campus
+    (ex. caen, brest). None / vide = tous les campus.
     """
     cfg = client.config
     start_date, end_date = (
@@ -34,6 +38,9 @@ def dump_all_group_plannings(
     elif skip_cached is None:
         skip_cached = cfg.dump.skip_cached
     include_old = cfg.dump.include_old if include_old is None else include_old
+    campus_filter: Optional[List[str]] = (
+        [str(c) for c in campuses] if campuses else None
+    )
 
     cache_dir = cfg.cache_path()
     out_dir = cfg.output_path()
@@ -44,13 +51,16 @@ def dump_all_group_plannings(
     print(
         f"[dump] discovering tree (throttled "
         f"{cfg.http.min_delay_seconds}-{cfg.http.max_delay_seconds}s) "
-        f"force={force} skip_cached={skip_cached}..."
+        f"force={force} skip_cached={skip_cached} "
+        f"campuses={campus_filter or 'all'}..."
     )
     leaves = client.iter_group_leaves(include_old=include_old)
+    leaves = filter_leaves_by_campuses(leaves, campus_filter)
     summary: Dict[str, Any] = {
         "start_date": start_date,
         "end_date": end_date,
         "force": force,
+        "campuses": campus_filter or [],
         "leaves": len(leaves),
         "groups_total": 0,
         "fetched": 0,

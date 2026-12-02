@@ -6,6 +6,7 @@ import argparse
 import os
 import sys
 
+from .campuses import KNOWN_CAMPUSES, campuses_from_cli_flags
 from .client import Client
 from .config import load_config
 from .dump import dump_all_group_plannings
@@ -37,7 +38,26 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Inclure la branche Plannings OLD",
     )
+    parser.add_argument(
+        "--campus",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help=(
+            "Limiter à un campus (répétable ou liste séparée par des virgules). "
+            f"Connus : {', '.join(sorted(KNOWN_CAMPUSES))}."
+        ),
+    )
+    for key, label in sorted(KNOWN_CAMPUSES.items()):
+        parser.add_argument(
+            f"--{key}",
+            action="store_true",
+            help=f"Limiter aux plannings {label} (équivalent à --campus {key})",
+        )
     args = parser.parse_args(argv)
+
+    campus_flags = {key: bool(getattr(args, key)) for key in KNOWN_CAMPUSES}
+    campuses = campuses_from_cli_flags(campus=args.campus, **campus_flags)
 
     # Charger la config (peut remplir l’env depuis .env) avant de vérifier.
     config = load_config(args.config)
@@ -65,6 +85,7 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
             skip_cached=skip_cached,
             include_old=True if args.include_old else None,
             force=args.force,
+            campuses=campuses or None,
         )
     except KeyboardInterrupt:
         print("[dump] interrompu", flush=True)

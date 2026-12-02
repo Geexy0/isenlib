@@ -67,9 +67,17 @@ isen-dump-timetables
 # tout retélécharger
 isen-dump-timetables --force
 
+# un ou plusieurs campus seulement
+isen-dump-timetables --caen
+isen-dump-timetables --caen --brest
+isen-dump-timetables --campus rennes --campus paris
+isen-dump-timetables --campus nantes,brest
+
 # fenêtre personnalisée
 isen-dump-timetables --start 01-12-2026 --end 15-12-2026
 ```
+
+Campus reconnus : `brest`, `caen`, `nantes`, `paris`, `rennes`.
 
 ## Bibliothèque
 

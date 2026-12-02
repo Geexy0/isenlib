@@ -15,11 +15,14 @@ from .client import Client
 from .config import load_config
 from .dump import dump_all_group_plannings
 from . import cache_store
+from .campuses import KNOWN_CAMPUSES, filter_leaves_by_campuses
 
 __all__ = [
     "Client",
     "load_config",
     "dump_all_group_plannings",
     "cache_store",
+    "KNOWN_CAMPUSES",
+    "filter_leaves_by_campuses",
     "__version__",
 ]

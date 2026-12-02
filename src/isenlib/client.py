@@ -783,11 +783,13 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
         force: bool = False,
         only_missing: bool = True,
         include_old: Optional[bool] = None,
+        campuses: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Redownload group timetables into cache/dumps.
 
         only_missing=True (default): fetch groups not yet cached.
         force=True: refetch everything and overwrite cache.
+        campuses: optional filter (e.g. ['caen', 'brest']).
         """
         from .dump import dump_all_group_plannings
 
@@ -800,4 +802,5 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
             skip_cached=only_missing and not force,
             include_old=include_old,
             force=force,
+            campuses=campuses,
         )

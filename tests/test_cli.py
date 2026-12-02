@@ -53,6 +53,32 @@ def test_cli_success_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert calls[0]["skip_cached"] is False
 
 
+def test_cli_campus_flags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ISEN_USERNAME", "user")
+    monkeypatch.setenv("ISEN_PASSWORD", "pass")
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+    calls: list[dict] = []
+
+    def fake_dump(client, **kwargs):
+        calls.append(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(cli, "Client", FakeClient)
+    monkeypatch.setattr(cli, "dump_all_group_plannings", fake_dump)
+
+    assert cli.main_dump_timetables(["--caen", "--brest"]) == 0
+    assert set(calls[0]["campuses"]) == {"caen", "brest"}
+
+    calls.clear()
+    assert cli.main_dump_timetables(["--campus", "rennes,paris"]) == 0
+    assert set(calls[0]["campuses"]) == {"rennes", "paris"}
+
+
 def test_cli_keyboard_interrupt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("ISEN_USERNAME", "user")
