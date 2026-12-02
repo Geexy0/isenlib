@@ -23,9 +23,11 @@ def dump_all_group_plannings(
     """Walk every leaf under Plannings des groupes and fetch each group calendar.
 
     force=True → redownload all groups and overwrite cache.
-    skip_cached=True (default from config when force is False) → resume.
-    campuses → ne garder que les feuilles dont le chemin contient ces campus
-    (ex. caen, brest). None / vide = tous les campus.
+    skip_cached=True → reprise rapide : skip réseau si un fichier cache existe
+    (présence seule).
+    skip_cached=False (défaut) → toujours télécharger et comparer au cache ;
+    n’écrire que s’il manque ou si les événements diffèrent.
+    campuses → filtrer par campus (ex. caen, brest).
     """
     cfg = client.config
     start_date, end_date = (
@@ -36,7 +38,7 @@ def dump_all_group_plannings(
     if force:
         skip_cached = False
     elif skip_cached is None:
-        skip_cached = cfg.dump.skip_cached
+        skip_cached = False
     include_old = cfg.dump.include_old if include_old is None else include_old
     campus_filter: Optional[List[str]] = (
         [str(c) for c in campuses] if campuses else None
@@ -63,8 +65,9 @@ def dump_all_group_plannings(
         "campuses": campus_filter or [],
         "leaves": len(leaves),
         "groups_total": 0,
-        "fetched": 0,
-        "from_cache": 0,
+        "new": 0,
+        "updated": 0,
+        "unchanged": 0,
         "skipped_cached": 0,
         "errors": [],
         "files": [],
@@ -81,13 +84,14 @@ def dump_all_group_plannings(
                     cfg, leaf.path, start_date, end_date
                 )
 
-            for group, report, error in client.iter_leaf_group_plannings(
+            for group, report, error, status in client.iter_leaf_group_plannings(
                 leaf,
                 start_date=start_date,
                 end_date=end_date,
                 skip_group_ids=cached_names,
                 use_cache=True,
                 force=force,
+                compare_cache=True,
             ):
                 summary["groups_total"] += 1
                 out_file = cache_store.dump_file_for(
@@ -105,21 +109,27 @@ def dump_all_group_plannings(
                     print(f"  ! {group['name']}: {error}")
                     continue
 
-                if report is None:
-                    # skipped via skip_group_ids
+                if status == "skipped" or report is None:
                     summary["skipped_cached"] += 1
                     print(f"  - skip cached {group['name']}")
                     continue
 
-                # Iterator already saved when fetching; if loaded from cache inside
-                # iterator, report is non-None and already on disk.
-                if group["name"] in cached_names and not force:
-                    summary["from_cache"] += 1
-                    print(f"  · cache hit {group['name']}: {len(report.data)} events")
-                else:
-                    summary["fetched"] += 1
+                if status == "unchanged":
+                    summary["unchanged"] += 1
+                    print(
+                        f"  · unchanged {group['name']}: {len(report.data)} events"
+                    )
+                    continue
+
+                if status == "updated":
+                    summary["updated"] += 1
                     summary["files"].append(str(out_file))
-                    print(f"  + {group['name']}: {len(report.data)} events")
+                    print(f"  ~ updated {group['name']}: {len(report.data)} events")
+                    continue
+
+                summary["new"] += 1
+                summary["files"].append(str(out_file))
+                print(f"  + new {group['name']}: {len(report.data)} events")
         except Exception as exc:
             summary["errors"].append({"path": leaf.path, "error": str(exc)})
             print(f"  ! leaf failed: {exc}")
@@ -129,9 +139,9 @@ def dump_all_group_plannings(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(
-        f"[dump] done fetched={summary['fetched']} "
-        f"skipped={summary['skipped_cached']} "
-        f"cache_hits={summary['from_cache']} errors={len(summary['errors'])}"
+        f"[dump] done new={summary['new']} updated={summary['updated']} "
+        f"unchanged={summary['unchanged']} skipped={summary['skipped_cached']} "
+        f"errors={len(summary['errors'])}"
     )
     print(f"[dump] summary -> {summary_path}")
     return summary

@@ -64,10 +64,13 @@ Les chemins relatifs `cache` / `dumps` sont résolus depuis le **répertoire de 
 ## CLI
 
 ```bash
-# compléter les groupes manquants (utilise ./cache)
+# retélécharger et mettre à jour seulement si le contenu a changé
 isen-dump-timetables
 
-# tout retélécharger
+# reprise rapide : ne toucher que les groupes absents du cache (pas de diff)
+isen-dump-timetables --missing-only
+
+# tout écraser
 isen-dump-timetables --force
 
 # un ou plusieurs campus seulement
@@ -81,6 +84,8 @@ isen-dump-timetables --start 01-12-2026 --end 15-12-2026
 ```
 
 Campus reconnus : `brest`, `caen`, `nantes`, `paris`, `rennes`.
+
+Par défaut le dump **compare** le planning distant au JSON en cache et n’écrit que s’il diffère (ou s’il manque).
 
 ## Bibliothèque
 

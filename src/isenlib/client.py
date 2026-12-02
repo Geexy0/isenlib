@@ -606,10 +606,11 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
         use_cache: bool = True,
         force: bool = False,
     ) -> classification.PlanningReport:
-        """Fetch one group timetable, optionally from disk cache.
+        """Fetch one group timetable, optionally refreshing disk cache.
 
-        use_cache=True + force=False → return cache if present, else download+save.
-        force=True → ignore cache, redownload, overwrite cache/dumps.
+        use_cache=True + force=False → download live, compare to cache; rewrite
+        only if missing or different; return live report.
+        force=True → ignore cache equality, redownload, overwrite cache/dumps.
         use_cache=False → live only, do not read/write cache.
         """
         from . import cache_store
@@ -620,18 +621,21 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
             else self.resolve_default_dates()
         )
         name = group_name or group_id
-        if use_cache and not force and group_name:
+        cached_report = None
+        if use_cache and group_name:
             cached = cache_store.load_cached(
                 self.config, leaf.path, group_name, start_date, end_date
             )
             if cached is not None:
-                return cached[1]
+                cached_report = cached[1]
 
         soup = self._open_choix_planning(leaf, reset_home=reset_home)
         report = self._planning_from_choix(
             soup, group_id, group_name, leaf, start_date, end_date
         )
-        if use_cache:
+        if use_cache and (
+            force or cached_report is None or not cache_store.plannings_equal(cached_report, report)
+        ):
             cache_store.save_cached(
                 self.config,
                 leaf.path,
@@ -651,11 +655,15 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
         *,
         use_cache: bool = True,
         force: bool = False,
+        compare_cache: bool = True,
     ):
         """Open one campus/leaf, then yield (group, planning_or_None, error_or_None).
 
         Always re-homes between groups to avoid MainMenu ViewState HTTP 500.
-        Yields planning=None when skipped via cache.
+        Yields planning=None when skipped via skip_group_ids (presence-only resume).
+
+        compare_cache=True (default): always fetch live; rewrite disk only when
+        cache is missing or events differ. skip_group_ids still skips network.
         """
         from . import cache_store
 
@@ -681,15 +689,8 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
                     or group["name"] in skip_group_ids
                 )
             ):
-                yield group, None, None
+                yield group, None, None, "skipped"
                 continue
-            if use_cache and not force:
-                cached = cache_store.load_cached(
-                    self.config, leaf.path, group["name"], start_date, end_date
-                )
-                if cached is not None:
-                    yield group, cached[1], None
-                    continue
             try:
                 if need_reopen:
                     soup = self._open_choix_planning(leaf, reset_home=True)
@@ -702,19 +703,40 @@ class Client(Login.LoginStudent, dataClasses.DataClasses):
                     end_date,
                 )
                 need_reopen = True
+                status = "new"
                 if use_cache:
-                    cache_store.save_cached(
-                        self.config,
-                        leaf.path,
-                        group,
-                        start_date,
-                        end_date,
-                        report,
-                    )
-                yield group, report, None
+                    cached_report = None
+                    if compare_cache or not force:
+                        cached = cache_store.load_cached(
+                            self.config,
+                            leaf.path,
+                            group["name"],
+                            start_date,
+                            end_date,
+                        )
+                        if cached is not None:
+                            cached_report = cached[1]
+                    if (
+                        not force
+                        and compare_cache
+                        and cached_report is not None
+                        and cache_store.plannings_equal(cached_report, report)
+                    ):
+                        status = "unchanged"
+                    else:
+                        cache_store.save_cached(
+                            self.config,
+                            leaf.path,
+                            group,
+                            start_date,
+                            end_date,
+                            report,
+                        )
+                        status = "updated" if cached_report is not None else "new"
+                yield group, report, None, status
             except Exception as exc:
                 need_reopen = True
-                yield group, None, str(exc)
+                yield group, None, str(exc), None
 
     def resolve_default_dates(self) -> tuple[str, str]:
         dump = self.config.dump

@@ -52,6 +52,14 @@ def test_cli_success_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert calls and calls[0]["force"] is True
     assert calls[0]["skip_cached"] is False
 
+    calls.clear()
+    assert cli.main_dump_timetables([]) == 0
+    assert calls[0]["skip_cached"] is False
+
+    calls.clear()
+    assert cli.main_dump_timetables(["--missing-only"]) == 0
+    assert calls[0]["skip_cached"] is True
+
 
 def test_cli_campus_flags(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)

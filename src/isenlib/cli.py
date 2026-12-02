@@ -31,7 +31,11 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--missing-only",
         action="store_true",
-        help="Ne récupérer que les groupes absents du cache (défaut sauf --force)",
+        help=(
+            "Reprise rapide : ignorer les groupes déjà présents en cache "
+            "(sans comparer le contenu). Par défaut, chaque groupe est "
+            "retéléchargé et mis à jour seulement s’il diffère."
+        ),
     )
     parser.add_argument(
         "--include-old",
@@ -70,11 +74,10 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    skip_cached = True
-    if args.force:
-        skip_cached = False
-    elif args.missing_only:
-        skip_cached = True
+    # Défaut : télécharger + comparer au cache (mettre à jour si différent).
+    # --missing-only : reprise rapide (skip si fichier présent, sans comparaison).
+    # --force : tout écraser.
+    skip_cached = bool(args.missing_only) and not args.force
 
     try:
         client = Client(username=username, password=password, config=config)

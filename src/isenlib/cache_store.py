@@ -43,22 +43,40 @@ def dump_file_for(
     return config.output_path() / f"{name}.json"
 
 
+_EVENT_COMPARE_KEYS = (
+    "id",
+    "start",
+    "end",
+    "class_name",
+    "type",
+    "subject",
+    "description",
+    "instructors",
+    "start_time",
+    "end_time",
+    "room",
+    "class_info",
+)
+
+
 def event_to_dict(event: Any) -> Dict[str, Any]:
-    keys = [
-        "id",
-        "start",
-        "end",
-        "class_name",
-        "type",
-        "subject",
-        "description",
-        "instructors",
-        "start_time",
-        "end_time",
-        "room",
-        "class_info",
-    ]
-    return {k: getattr(event, k, None) for k in keys}
+    return {k: getattr(event, k, None) for k in _EVENT_COMPARE_KEYS}
+
+
+def _event_compare_tuple(event: Any) -> tuple:
+    return tuple(getattr(event, k, None) for k in _EVENT_COMPARE_KEYS)
+
+
+def plannings_equal(
+    left: classification.PlanningReport | None,
+    right: classification.PlanningReport | None,
+) -> bool:
+    """Compare two plannings by event content (order-independent)."""
+    if left is None or right is None:
+        return left is right
+    left_events = sorted(_event_compare_tuple(e) for e in (left.data or []))
+    right_events = sorted(_event_compare_tuple(e) for e in (right.data or []))
+    return left_events == right_events
 
 
 def planning_from_payload(payload: Dict[str, Any]) -> classification.PlanningReport:
