@@ -9,7 +9,10 @@ Client Python non officiel pour **WebAurion ISEN-Ouest** : connexion, données p
 
 Inspiré de [ISENpy](https://github.com/CorentinMre/ISENpy) (MIT). Non affilié à l’ISEN ni à WebAurion.
 
-Source : [github.com/Geexy0/isenlib](https://github.com/Geexy0/isenlib) · PyPI : [pypi.org/project/isenlib](https://pypi.org/project/isenlib/)
+| | |
+|---|---|
+| **GitHub** | [github.com/Geexy0/isenlib](https://github.com/Geexy0/isenlib) |
+| **PyPI** | [pypi.org/project/isenlib](https://pypi.org/project/isenlib/) |
 
 ## Installation
 

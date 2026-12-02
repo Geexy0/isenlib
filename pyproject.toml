@@ -44,6 +44,8 @@ dev = [
 Homepage = "https://github.com/Geexy0/isenlib"
 Repository = "https://github.com/Geexy0/isenlib"
 Issues = "https://github.com/Geexy0/isenlib/issues"
+PyPI = "https://pypi.org/project/isenlib/"
+Source = "https://github.com/Geexy0/isenlib"
 
 [project.scripts]
 isen-dump-timetables = "isenlib.cli:main_dump_timetables"
