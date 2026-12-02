@@ -1,0 +1,93 @@
+# isenlib
+
+ClI & API non officiel pour **WebAurion ISEN-Ouest** : connexion, données personnelles, et découverte / export des **emplois du temps de groupes**, avec limitation de débit et cache disque.
+
+Inspiré de [ISENpy](https://github.com/CorentinMre/ISENpy) (MIT). Non affilié à l’ISEN ni à WebAurion.
+
+Source : [github.com/Geexy0/isenlib](https://github.com/Geexy0/isenlib) · PyPI : [pypi.org/project/isenlib](https://pypi.org/project/isenlib/)
+
+## Installation
+
+```bash
+pip install isenlib
+# ou depuis un clone local :
+pip install .
+```
+
+Nécessite Python 3.10+.
+
+## Identifiants
+
+Définir les variables d’environnement (ou un fichier `.env` dans le répertoire de travail) :
+
+```bash
+export ISEN_USERNAME="votre.login"
+export ISEN_PASSWORD="votre-mot-de-passe"
+```
+
+Copier `.env.example` → `.env` si vous préférez un fichier. Ne jamais committer les identifiants.
+
+## Configuration (optionnelle)
+
+Les valeurs par défaut sont livrées dans le paquet. Surcharge via `./config.toml`, `~/.config/isenlib/config.toml`, ou `ISENLIB_CONFIG=/chemin/vers.toml`.
+
+```toml
+[http]
+min_delay_seconds = 0.5
+max_delay_seconds = 1.0
+
+[dump]
+cache_dir = "cache"
+output_dir = "dumps"
+default_range_days = 14
+```
+
+Voir `config.example.toml`.
+
+Les chemins relatifs `cache` / `dumps` sont résolus depuis le **répertoire de travail courant**.
+
+## CLI
+
+```bash
+# compléter les groupes manquants (utilise ./cache)
+isen-dump-timetables
+
+# tout retélécharger
+isen-dump-timetables --force
+
+# fenêtre personnalisée
+isen-dump-timetables --start 01-12-2026 --end 15-12-2026
+```
+
+## Bibliothèque
+
+```python
+import os
+from isenlib import Client, load_config
+
+cfg = load_config()
+client = Client(os.environ["ISEN_USERNAME"], os.environ["ISEN_PASSWORD"], config=cfg)
+
+print(client.getMyClass())
+print(len(client.planning().data))
+
+report = client.getOtherPlanning(
+    path=["Plannings des groupes", "Plannings Années 1", "Plannings A1 Caen"],
+    group_name="A1C EXP 2026-2027",
+    use_cache=True,
+)
+
+# reprendre les groupes manquants dans ./cache et ./dumps
+client.redownload_timetables(only_missing=True)
+
+# écraser le cache
+client.redownload_timetables(force=True)
+```
+
+D’autres exemples dans `examples/`.
+
+## Remarques
+
+- Le trafic est limité ; ne pas supprimer les délais si vous tenez à votre IP et nen souhaitez pas envoyer un mail aà la DSI.
+- Le téléchargement des bulletins ne fonctionne que si WebAurion expose des PDF pour le compte.
+- Ce client interroge un portail scolaire privé — à utiliser uniquement avec des identifiants que vous êtes autorisé à utiliser.

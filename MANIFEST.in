@@ -1,0 +1,19 @@
+include LICENSE README.md pyproject.toml
+include config.example.toml .env.example
+graft src/isenlib
+graft examples
+
+prune ISENpy
+prune cache
+prune dumps
+prune reports
+prune docs
+prune scripts
+prune .env
+prune .venv
+prune .cursor
+prune build
+prune dist
+
+global-exclude *.py[cod] __pycache__ .env.local .env *.pid *.log
+global-exclude .DS_Store

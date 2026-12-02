@@ -1,0 +1,53 @@
+# Secrets & local env
+.env
+.env.local
+.env.*
+!.env.example
+config.toml
+
+# Runtime data (never publish)
+cache/
+dumps/
+reports/
+*.pid
+*.log
+
+# Local dump shim (live process); public code lives in src/isenlib/
+ISENpy/
+ISENpy.egg-info/
+isenlib.egg-info/
+*.egg-info/
+scripts/
+
+# Virtualenvs
+.venv/
+venv/
+.env/
+
+# Build / packaging
+build/
+dist/
+*.egg
+.eggs/
+uv.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors / agents
+.cursor/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Design scratch (optional local)
+docs/superpowers/
