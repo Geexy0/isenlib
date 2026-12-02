@@ -39,6 +39,7 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    # Charger la config (peut remplir l’env depuis .env) avant de vérifier.
     config = load_config(args.config)
     username = os.environ.get("ISEN_USERNAME", "").strip()
     password = os.environ.get("ISEN_PASSWORD", "").strip()

@@ -1,6 +1,11 @@
 # isenlib
 
-ClI & API non officiel pour **WebAurion ISEN-Ouest** : connexion, données personnelles, et découverte / export des **emplois du temps de groupes**, avec limitation de débit et cache disque.
+[![CI](https://github.com/Geexy0/isenlib/actions/workflows/ci.yml/badge.svg)](https://github.com/Geexy0/isenlib/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/isenlib.svg)](https://pypi.org/project/isenlib/)
+[![Python](https://img.shields.io/pypi/pyversions/isenlib.svg)](https://pypi.org/project/isenlib/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+Client Python non officiel pour **WebAurion ISEN-Ouest** : connexion, données personnelles, et découverte / export des **emplois du temps de groupes**, avec limitation de débit et cache disque.
 
 Inspiré de [ISENpy](https://github.com/CorentinMre/ISENpy) (MIT). Non affilié à l’ISEN ni à WebAurion.
 
@@ -15,6 +20,13 @@ pip install .
 ```
 
 Nécessite Python 3.10+.
+
+## Développement
+
+```bash
+pip install -e ".[dev]"
+pytest -q --cov=isenlib
+```
 
 ## Identifiants
 

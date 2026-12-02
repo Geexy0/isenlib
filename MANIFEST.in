@@ -2,6 +2,8 @@ include LICENSE README.md pyproject.toml
 include config.example.toml .env.example
 graft src/isenlib
 graft examples
+graft tests
+graft .github
 
 prune ISENpy
 prune cache
