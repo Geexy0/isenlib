@@ -30,6 +30,12 @@ def test_cli_help_exits_zero():
     assert exc.value.code == 0
 
 
+def test_cli_rejects_start_end_flags():
+    with pytest.raises(SystemExit) as exc:
+        cli.main_dump_timetables(["--start", "01-12-2026", "--end", "15-12-2026"])
+    assert exc.value.code == 2
+
+
 def test_cli_success_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("ISEN_USERNAME", "user")

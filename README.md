@@ -55,9 +55,12 @@ max_delay_seconds = 1.0
 cache_dir = "cache"
 output_dir = "dumps"
 default_range_days = 14
+# Fenêtre fixe (jj-mm-aaaa) — dans le config, pas en CLI :
+start_date = "01-12-2026"
+end_date = "15-12-2026"
 ```
 
-Voir `config.example.toml`.
+Voir `config.example.toml`. Autre fichier : `isen-dump-timetables --config /chemin/vers.toml`.
 
 Les chemins relatifs `cache` / `dumps` sont résolus depuis le **répertoire de travail courant**.
 
@@ -79,12 +82,13 @@ isen-dump-timetables --caen --brest
 isen-dump-timetables --campus rennes --campus paris
 isen-dump-timetables --campus nantes,brest
 
-# fenêtre personnalisée
-isen-dump-timetables --start 01-12-2026 --end 15-12-2026
+# avec un config précis (dates start_date / end_date dedans)
+isen-dump-timetables --config ./config.toml
 ```
 
 Campus reconnus : `brest`, `caen`, `nantes`, `paris`, `rennes`.
 
+La fenêtre de dates se règle dans le **config** (`start_date` / `end_date`, ou `default_range_days`).  
 Par défaut le dump **compare** le planning distant au JSON en cache et n’écrit que s’il diffère (ou s’il manque).
 
 ## Bibliothèque

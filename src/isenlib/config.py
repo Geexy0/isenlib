@@ -89,6 +89,13 @@ class AppConfig:
         return p if p.is_absolute() else self.root / p
 
 
+def _optional_str(value: object) -> Optional[str]:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
 def _resolve_config_path(config_path: Optional[Path] = None) -> Path:
     if config_path is not None:
         return Path(config_path)
@@ -143,11 +150,11 @@ def load_config(config_path: Optional[Path] = None) -> AppConfig:
         dump=DumpConfig(
             cache_dir=str(dump.get("cache_dir", "cache")),
             output_dir=str(dump.get("output_dir", "dumps")),
-            skip_cached=bool(dump.get("skip_cached", True)),
+            skip_cached=bool(dump.get("skip_cached", False)),
             include_old=bool(dump.get("include_old", False)),
             default_range_days=int(dump.get("default_range_days", 14)),
-            start_date=dump.get("start_date"),
-            end_date=dump.get("end_date"),
+            start_date=_optional_str(dump.get("start_date")),
+            end_date=_optional_str(dump.get("end_date")),
         ),
         school_reports=SchoolReportsConfig(
             download_dir=str(reports.get("download_dir", "reports")),

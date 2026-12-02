@@ -20,8 +20,6 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
         )
     )
     parser.add_argument("--config", default=None, help="Chemin vers config.toml")
-    parser.add_argument("--start", default=None, help="Date de début jj-mm-aaaa")
-    parser.add_argument("--end", default=None, help="Date de fin jj-mm-aaaa")
     parser.add_argument(
         "--force",
         "--redownload",
@@ -81,10 +79,9 @@ def main_dump_timetables(argv: list[str] | None = None) -> int:
 
     try:
         client = Client(username=username, password=password, config=config)
+        # Fenêtre de dates : uniquement via config.toml ([dump] start_date / end_date).
         dump_all_group_plannings(
             client,
-            start_date=args.start,
-            end_date=args.end,
             skip_cached=skip_cached,
             include_old=True if args.include_old else None,
             force=args.force,

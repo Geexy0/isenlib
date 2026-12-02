@@ -1,4 +1,5 @@
 # Copier vers ./config.toml ou ~/.config/isenlib/config.toml
+# Passer un autre fichier : isen-dump-timetables --config /chemin/vers.toml
 
 [http]
 min_delay_seconds = 0.5
@@ -17,8 +18,9 @@ output_dir = "dumps"
 # true = skip si fichier présent (sans comparer). false = toujours fetch + diff.
 skip_cached = false
 include_old = false
+# Fenêtre si start_date / end_date sont absents (jours à partir d’aujourd’hui).
 default_range_days = 14
-# Fenêtre fixe optionnelle (jj-mm-aaaa) :
+# Fenêtre fixe (jj-mm-aaaa) — définie ici, pas en ligne de commande :
 # start_date = "01-12-2026"
 # end_date = "15-12-2026"
 
