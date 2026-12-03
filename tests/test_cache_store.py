@@ -25,11 +25,17 @@ def test_slug_empty_falls_back():
     assert cache_store.slug(["???"]) == "group"
 
 
-def test_range_key():
-    assert cache_store.range_key("01-12-2026", "15-12-2026") == "01-12-2026_15-12-2026"
+def test_cache_filename_ignores_date_window(tmp_path: Path):
+    cfg = _cfg(tmp_path)
+    path = ["Plannings des groupes", "Plannings A1 Caen"]
+    a = cache_store.cache_file_for(cfg, path, "A1C EXP")
+    b = cache_store.cache_file_for(cfg, path, "A1C EXP")
+    assert a == b
+    assert "01-12" not in a.name
+    assert a.name.endswith("A1C_EXP.json") or "A1C_EXP" in a.name
 
 
-def test_save_and_load_roundtrip(tmp_path: Path):
+def test_save_and_load_roundtrip_stable_across_windows(tmp_path: Path):
     cfg = _cfg(tmp_path)
     path = ["Plannings des groupes", "Plannings Années 1", "Plannings A1 Caen"]
     group = {"id": "42", "name": "A1C EXP 2026-2027"}
@@ -56,10 +62,12 @@ def test_save_and_load_roundtrip(tmp_path: Path):
         cfg, path, group, "01-12-2026", "15-12-2026", report
     )
     assert saved.is_file()
-    assert (tmp_path / "dumps").is_dir()
+    # Même fichier si la fenêtre glissante a bougé le lendemain.
+    same = cache_store.cache_file_for(cfg, path, group["name"])
+    assert saved == same
 
     loaded = cache_store.load_cached(
-        cfg, path, group["name"], "01-12-2026", "15-12-2026"
+        cfg, path, group["name"], "02-12-2026", "16-12-2026"
     )
     assert loaded is not None
     payload, planning = loaded
@@ -88,7 +96,6 @@ def test_list_cached_group_names(tmp_path: Path):
         "15-12-2026",
         report,
     )
-    names = cache_store.list_cached_group_names(
-        cfg, path, "01-12-2026", "15-12-2026"
-    )
+    # list sans tenir compte de la fenêtre
+    names = cache_store.list_cached_group_names(cfg, path)
     assert "Groupe A" in names

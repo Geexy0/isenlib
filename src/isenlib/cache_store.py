@@ -18,6 +18,7 @@ def slug(parts: List[str]) -> str:
 
 
 def range_key(start_date: str, end_date: str) -> str:
+    """Identifiant de fenêtre (métadonnées / summary), pas pour les noms de fichiers."""
     return f"{start_date}_{end_date}"
 
 
@@ -25,10 +26,10 @@ def cache_file_for(
     config: AppConfig,
     path: List[str],
     group_name: str,
-    start_date: str,
-    end_date: str,
 ) -> Path:
-    name = slug(list(path) + [group_name, range_key(start_date, end_date)])
+    # Pas de dates dans le nom : la fenêtre glissante ne doit pas créer un nouveau fichier
+    # chaque jour pour le même groupe.
+    name = slug(list(path) + [group_name])
     return config.cache_path() / f"{name}.json"
 
 
@@ -36,10 +37,8 @@ def dump_file_for(
     config: AppConfig,
     path: List[str],
     group_name: str,
-    start_date: str,
-    end_date: str,
 ) -> Path:
-    name = slug(list(path) + [group_name, range_key(start_date, end_date)])
+    name = slug(list(path) + [group_name])
     return config.output_path() / f"{name}.json"
 
 
@@ -105,13 +104,14 @@ def load_cached(
     config: AppConfig,
     path: List[str],
     group_name: str,
-    start_date: str,
-    end_date: str,
+    start_date: str = "",
+    end_date: str = "",
 ) -> Optional[Tuple[Dict[str, Any], classification.PlanningReport]]:
-    path_file = cache_file_for(config, path, group_name, start_date, end_date)
+    # start_date/end_date gardés pour compat d’appel ; le fichier est stable par groupe.
+    del start_date, end_date
+    path_file = cache_file_for(config, path, group_name)
     if not path_file.is_file():
-        # fall back to dumps/
-        path_file = dump_file_for(config, path, group_name, start_date, end_date)
+        path_file = dump_file_for(config, path, group_name)
     if not path_file.is_file():
         return None
     payload = json.loads(path_file.read_text(encoding="utf-8"))
@@ -135,8 +135,8 @@ def save_cached(
         "end_date": end_date,
         "events": [event_to_dict(e) for e in report.data],
     }
-    cache_path = cache_file_for(config, path, group["name"], start_date, end_date)
-    dump_path = dump_file_for(config, path, group["name"], start_date, end_date)
+    cache_path = cache_file_for(config, path, group["name"])
+    dump_path = dump_file_for(config, path, group["name"])
     text = json.dumps(payload, ensure_ascii=False, indent=2)
     cache_path.write_text(text, encoding="utf-8")
     dump_path.write_text(text, encoding="utf-8")
@@ -144,16 +144,19 @@ def save_cached(
 
 
 def list_cached_group_names(
-    config: AppConfig, path: List[str], start_date: str, end_date: str
+    config: AppConfig,
+    path: List[str],
+    start_date: str = "",
+    end_date: str = "",
 ) -> set[str]:
-    """Group names already cached for this leaf + date window."""
+    """Group names already cached for this leaf (indépendant de la fenêtre de dates)."""
+    del start_date, end_date
     prefix = slug(list(path)) + "__"
-    key = range_key(start_date, end_date)
     names: set[str] = set()
     for folder in (config.cache_path(), config.output_path()):
         if not folder.is_dir():
             continue
-        for f in folder.glob(f"{prefix}*{key}.json"):
+        for f in folder.glob(f"{prefix}*.json"):
             try:
                 data = json.loads(f.read_text(encoding="utf-8"))
                 name = (data.get("group") or {}).get("name")

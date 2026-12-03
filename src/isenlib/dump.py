@@ -61,6 +61,7 @@ def dump_all_group_plannings(
     summary: Dict[str, Any] = {
         "start_date": start_date,
         "end_date": end_date,
+        "range_key": range_key,
         "force": force,
         "campuses": campus_filter or [],
         "leaves": len(leaves),
@@ -94,9 +95,7 @@ def dump_all_group_plannings(
                 compare_cache=True,
             ):
                 summary["groups_total"] += 1
-                out_file = cache_store.dump_file_for(
-                    cfg, leaf.path, group["name"], start_date, end_date
-                )
+                out_file = cache_store.dump_file_for(cfg, leaf.path, group["name"])
 
                 if error:
                     summary["errors"].append(
@@ -134,7 +133,8 @@ def dump_all_group_plannings(
             summary["errors"].append({"path": leaf.path, "error": str(exc)})
             print(f"  ! leaf failed: {exc}")
 
-    summary_path = out_dir / f"summary_{range_key}.json"
+    # Summary stable (pas daté) pour ne pas empiler un fichier par jour.
+    summary_path = out_dir / "summary.json"
     summary_path.write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
